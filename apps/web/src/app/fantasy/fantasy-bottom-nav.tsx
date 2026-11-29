@@ -1,6 +1,11 @@
 "use client";
 
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
+
+function PendingIndicator() {
+  const { pending } = useLinkStatus();
+  return pending ? <span role="status" aria-label="Cargando pantalla" className="absolute bottom-1 h-0.5 w-6 animate-pulse rounded-full bg-[#0f3d2e]" /> : null;
+}
 
 import {
   usePathname,
@@ -189,7 +194,7 @@ export default function FantasyBottomNav({
                 item.href
               }
               aria-current={item.active ? "page" : undefined}
-              className={`flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 transition-colors focus-visible:outline-2 focus-visible:outline-[#0f3d2e] ${
+              className={`relative flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 transition-colors focus-visible:outline-2 focus-visible:outline-[#0f3d2e] ${
                 item.active
                   ? "bg-[#e8f2ed] text-[#0f3d2e]"
                   : "text-zinc-500 hover:bg-zinc-50"
@@ -206,6 +211,7 @@ export default function FantasyBottomNav({
                   item.label
                 }
               </span>
+              <PendingIndicator />
             </Link>
           ),
         )}

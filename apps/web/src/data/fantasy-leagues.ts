@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 
 import {
   randomBytes,
@@ -534,3 +535,14 @@ export async function leaveFantasyLeague(
 
   return deleted?.length === 1;
 }
+
+// Request-scoped only: preserve membership order and RLS visibility.
+export const getUserFantasyLeagueDetails = cache(async (userId: string): Promise<FantasyLeagueDetails[]> => {
+  const memberships = await getUserFantasyLeagues(userId);
+  if (!memberships.length) return [];
+  const supabase = await createServerSupabaseClient();
+  const { data, error } = await supabase.from("fantasy_leagues").select("*, team:teams(id, name)").in("id", memberships.map(member => member.league_id));
+  if (error) throw error;
+  const byId = new Map(data.map(league => [league.id, league]));
+  return memberships.flatMap(member => { const league = byId.get(member.league_id); return league ? [league] : []; });
+});
