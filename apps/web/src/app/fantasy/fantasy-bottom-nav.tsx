@@ -193,6 +193,7 @@ export default function FantasyBottomNav({
               href={
                 item.href
               }
+              prefetch={item.label === "Ligas" ? true : null}
               aria-current={item.active ? "page" : undefined}
               className={`relative flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 transition-colors focus-visible:outline-2 focus-visible:outline-[#0f3d2e] ${
                 item.active
