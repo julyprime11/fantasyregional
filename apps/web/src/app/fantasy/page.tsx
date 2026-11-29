@@ -75,11 +75,9 @@ import {
 
 
 
-  getFantasyLeagueMembers,
+  getFantasyLeagueMembersForRender,
 
-
-
-  getUserFantasyLeagues,
+  getUserFantasyLeagueDetails,
 
 
 
@@ -163,7 +161,7 @@ import {
 
 
 
-  getTeams,
+  getTeamsForRender,
 
 
 
@@ -389,107 +387,11 @@ export default async function FantasyPage({
 
 
 
-  const memberships =
 
 
 
-    await getUserFantasyLeagues(
 
-
-
-      user.id,
-
-
-
-    );
-
-
-
-
-
-
-
-  const leagues = (
-
-
-
-    await Promise.all(
-
-
-
-      memberships.map(
-
-
-
-        (membership) =>
-
-
-
-          getFantasyLeagueById(
-
-
-
-            membership.league_id,
-
-
-
-          ),
-
-
-
-      ),
-
-
-
-    )
-
-
-
-  ).filter(
-
-
-
-    (
-
-
-
-      league,
-
-
-
-    ): league is NonNullable<
-
-
-
-      Awaited<
-
-
-
-        ReturnType<
-
-
-
-          typeof getFantasyLeagueById
-
-
-
-        >
-
-
-
-      >
-
-
-
-    > =>
-
-
-
-      league !== null,
-
-
-
-  );
+  const leagues = await getUserFantasyLeagueDetails(user.id);
 
 
 
@@ -951,7 +853,7 @@ export default async function FantasyPage({
 
 
 
-      getFantasyLeagueMembers(
+      getFantasyLeagueMembersForRender(
 
 
 
@@ -1023,7 +925,7 @@ export default async function FantasyPage({
 
 
 
-      getTeams(),
+      getTeamsForRender(),
 
 
 

@@ -7,11 +7,11 @@ import {
 } from "@/lib/supabase/server";
 
 import {
-  getFantasyLeagueById,
+  getFantasyLeagueByIdForRender,
 } from "./fantasy-leagues";
 
 import {
-  getTeams,
+  getTeamsForRender,
 } from "./teams";
 
 import {
@@ -76,78 +76,9 @@ async function loadUserFantasyMatchdays(
     userId: string;
   },
 ): Promise<FantasyMatchday[]> {
-  const league =
-    await getFantasyLeagueById(
-      input.leagueId,
-    );
-
-  if (!league) {
-    return [];
-  }
-
-  const supabase =
-    await createServerSupabaseClient();
-
-  /*
-   * Una jornada Fantasy corresponde a
-   * cualquier partido en el que participe
-   * el equipo asociado a la liga.
-   *
-   * IMPORTANTE:
-   * ya no partimos de fantasy_lineups.
-   *
-   * De esta forma también aparecen las
-   * jornadas en las que el usuario NO
-   * presentó un XI.
-   */
-  const {
-    data: matches,
-    error: matchesError,
-  } =
-    await supabase
-      .from("matches")
-      .select(
-        `
-          id,
-          match_date,
-          home_team_id,
-          away_team_id,
-          home_score,
-          away_score,
-          status
-        `,
-      )
-      .or(
-        `home_team_id.eq.${league.team_id},away_team_id.eq.${league.team_id}`,
-      )
-      .gte(
-        "match_date",
-        league.created_at,
-      );
-
-  if (matchesError) {
-    throw matchesError;
-  }
-
-  if (
-    matches.length ===
-    0
-  ) {
-    return [];
-  }
-
-  const teams =
-    await getTeams();
-
-  const teamNames =
-    new Map(
-      teams.map(
-        (team) => [
-          team.id,
-          team.name,
-        ],
-      ),
-    );
+  const context = await getMatchdayContext(input.leagueId);
+  if (!context) return [];
+  const { matches, teamNames } = context;
 
   const matchdays =
     await mapLimited(matches, 3,
@@ -371,3 +302,81 @@ const cachedMatchdays = cache((leagueId: string, userId: string) => loadUserFant
 export function getUserFantasyMatchdays(input: { leagueId: string; userId: string }) {
   return cachedMatchdays(input.leagueId, input.userId);
 }
+
+const getMatchdayContext = cache(async (leagueId: string) => {
+  const league =
+    await getFantasyLeagueByIdForRender(
+      leagueId,
+    );
+
+  if (!league) {
+    return null;
+  }
+
+  const supabase =
+    await createServerSupabaseClient();
+
+  /*
+   * Una jornada Fantasy corresponde a
+   * cualquier partido en el que participe
+   * el equipo asociado a la liga.
+   *
+   * IMPORTANTE:
+   * ya no partimos de fantasy_lineups.
+   *
+   * De esta forma también aparecen las
+   * jornadas en las que el usuario NO
+   * presentó un XI.
+   */
+  const {
+    data: matches,
+    error: matchesError,
+  } =
+    await supabase
+      .from("matches")
+      .select(
+        `
+          id,
+          match_date,
+          home_team_id,
+          away_team_id,
+          home_score,
+          away_score,
+          status
+        `,
+      )
+      .or(
+        `home_team_id.eq.${league.team_id},away_team_id.eq.${league.team_id}`,
+      )
+      .gte(
+        "match_date",
+        league.created_at,
+      );
+
+  if (matchesError) {
+    throw matchesError;
+  }
+
+  if (
+    matches.length ===
+    0
+  ) {
+    return null;
+  }
+
+  const teams =
+    await getTeamsForRender();
+
+  const teamNames =
+    new Map(
+      teams.map(
+        (team) => [
+          team.id,
+          team.name,
+        ],
+      ),
+    );
+
+
+  return { matches, teamNames };
+});

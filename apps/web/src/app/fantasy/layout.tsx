@@ -11,8 +11,7 @@ import {
 } from "@/lib/auth";
 
 import {
-  getFantasyLeagueById,
-  getUserFantasyLeagues,
+  getUserFantasyLeagueDetails,
 } from "@/data/fantasy-leagues";
 
 import {
@@ -72,32 +71,7 @@ export default async function FantasyLayout({
     );
   }
 
-  const memberships =
-    await getUserFantasyLeagues(
-      user.id,
-    );
-
-  const leagues = (
-    await Promise.all(
-      memberships.map(
-        (membership) =>
-          getFantasyLeagueById(
-            membership.league_id,
-          ),
-      ),
-    )
-  ).filter(
-    (
-      league,
-    ): league is NonNullable<
-      Awaited<
-        ReturnType<
-          typeof getFantasyLeagueById
-        >
-      >
-    > =>
-      league !== null,
-  );
+  const leagues = await getUserFantasyLeagueDetails(user.id);
 
   const defaultLeagueId =
     leagues[0]?.id ??
