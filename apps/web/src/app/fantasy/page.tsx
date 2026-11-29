@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Image from "next/image";
 
 import Link from "next/link";
@@ -826,17 +827,6 @@ export default async function FantasyPage({
 
 
     members,
-
-
-
-    standings,
-
-
-
-    matchdays,
-
-
-
     matches,
 
 
@@ -862,54 +852,6 @@ export default async function FantasyPage({
 
 
       ),
-
-
-
-
-
-
-
-      getFantasyLeagueStandings(
-
-
-
-        activeLeague.id,
-
-
-
-      ),
-
-
-
-
-
-
-
-      getUserFantasyMatchdays({
-
-
-
-        leagueId:
-
-
-
-          activeLeague.id,
-
-
-
-
-
-
-
-        userId:
-
-
-
-          user.id,
-
-
-
-      }),
 
 
 
@@ -3618,773 +3560,9 @@ export default async function FantasyPage({
 
 
 
-          {/* RESUMEN */}
-
-
-
-          <section className="mt-4 grid grid-cols-3 gap-2">
-
-
-
-            <div className="rounded-xl bg-white px-2 py-3 text-center shadow-sm ring-1 ring-black/5">
-
-
-
-              <p className="text-xl font-black text-zinc-950">
-
-
-
-                {members.length}
-
-
-
-              </p>
-
-
-
-
-
-
-
-              <p className="mt-0.5 text-[8px] font-black uppercase tracking-wide text-zinc-400">
-
-
-
-                Jugadores
-
-
-
-              </p>
-
-
-
-            </div>
-
-
-
-
-
-
-
-            <div className="rounded-xl bg-white px-2 py-3 text-center shadow-sm ring-1 ring-black/5">
-
-
-
-              <p className="text-xl font-black text-zinc-950">
-
-
-
-                {matchdays.length}
-
-
-
-              </p>
-
-
-
-
-
-
-
-              <p className="mt-0.5 text-[8px] font-black uppercase tracking-wide text-zinc-400">
-
-
-
-                Jornadas
-
-
-
-              </p>
-
-
-
-            </div>
-
-
-
-
-
-
-
-            <div className="rounded-xl bg-white px-2 py-3 text-center shadow-sm ring-1 ring-black/5">
-
-
-
-              <p className="text-xl font-black text-[#0f3d2e]">
-
-
-
-                {getMyPosition(
-
-
-
-                  standings,
-
-
-
-                  user.id,
-
-
-
-                )}
-
-
-
-              </p>
-
-
-
-
-
-
-
-              <p className="mt-0.5 text-[8px] font-black uppercase tracking-wide text-zinc-400">
-
-
-
-                Posición
-
-
-
-              </p>
-
-
-
-            </div>
-
-
-
-          </section>
-
-
-
-
-
-
-
-          {/* ÚLTIMA JORNADA */}
-          <LatestMatchdaySummary
-            leagueId={activeLeague.id}
-            userId={user.id}
-            matchdays={matchdays}
-            standings={standings}
-          />
-
-          {/* CLASIFICACIÓN POR JORNADA Y TOTAL */}
-          <FantasyStandingsSelector
-            key={activeLeague.id}
-            leagueId={activeLeague.id}
-            standings={standings}
-            currentUserId={user.id}
-            serverNow={now}
-            fixtures={matches
-              .filter((match) =>
-                match.home_team_id === activeLeague.team_id ||
-                match.away_team_id === activeLeague.team_id
-              )
-              .map((match) => ({
-                id: match.id,
-                match_date: match.match_date,
-                matchday_number: match.matchday_number,
-                status: match.status,
-              }))}
-          />
-
-          {/* JORNADAS */}
-
-
-
-          <section className="mt-7">
-
-
-
-            <div className="flex items-end justify-between px-1">
-
-
-
-              <div>
-
-
-
-                <p className="text-[9px] font-black uppercase tracking-[0.18em] text-[#0f3d2e]">
-
-
-
-                  Partidos
-
-
-
-                </p>
-
-
-
-
-
-
-
-                <h2 className="mt-1 text-xl font-black text-zinc-950">
-
-
-
-                  Jornadas
-
-
-
-                </h2>
-
-
-
-              </div>
-
-
-
-
-
-
-
-              <span className="text-[10px] font-semibold text-zinc-400">
-
-
-
-                {matchdays.length}
-
-
-
-              </span>
-
-
-
-            </div>
-
-
-
-
-
-
-
-            {matchdays.length === 0 ? (
-
-
-
-              <div className="mt-3 rounded-[1.4rem] bg-white p-4 shadow-sm ring-1 ring-black/5">
-
-
-
-                <p className="font-black text-zinc-950">
-
-
-
-                  Todavía no tienes jornadas
-
-
-
-                </p>
-
-
-
-
-
-
-
-                <p className="mt-1 text-xs text-zinc-500">
-
-
-
-                  Cuando guardes un XI para un partido aparecerá aquí.
-
-
-
-                </p>
-
-
-
-              </div>
-
-
-
-            ) : (
-
-
-
-              <div className="mt-3 space-y-3">
-
-
-
-                {matchdays.map(
-
-
-
-                  (
-
-
-
-                    matchday,
-
-
-
-                  ) => {
-
-
-
-                    const hasScore =
-
-
-
-                      matchday.home_score !==
-
-
-
-                        null &&
-
-
-
-                      matchday.away_score !==
-
-
-
-                        null;
-
-
-
-
-
-
-
-                    const date =
-
-
-
-                      new Intl.DateTimeFormat(
-
-
-
-                        "es-ES",
-
-
-
-                        {
-
-
-
-                          dateStyle:
-
-
-
-                            "medium",
-
-
-
-
-
-
-
-                          timeStyle:
-
-
-
-                            "short",
-
-
-
-
-
-
-
-                          timeZone:
-
-
-
-                            "Europe/Madrid",
-
-
-
-                        },
-
-
-
-                      ).format(
-
-
-
-                        new Date(
-
-
-
-                          matchday.match_date,
-
-
-
-                        ),
-
-
-
-                      );
-
-
-
-
-
-
-
-                    return (
-
-
-
-                      <div
-
-
-
-                        key={
-
-
-
-                          matchday.match_id
-
-
-
-                        }
-
-
-
-                        className="overflow-hidden rounded-[1.4rem] bg-white shadow-sm ring-1 ring-black/5"
-
-
-
-                      >
-
-
-
-                        <div className="p-4">
-
-
-
-                          <p className="text-[8px] font-black uppercase tracking-[0.14em] text-zinc-400">
-
-
-
-                            {date}
-
-
-
-                          </p>
-
-
-
-
-
-
-
-                          <div className="mt-3 space-y-2">
-
-
-
-                            <div className="flex items-center justify-between gap-3">
-
-
-
-                              <p className="truncate text-xs font-black text-zinc-950">
-
-
-
-                                {matchday.home_team_name}
-
-
-
-                              </p>
-
-
-
-
-
-
-
-                              {hasScore && (
-
-
-
-                                <span className="text-lg font-black text-zinc-950">
-
-
-
-                                  {matchday.home_score}
-
-
-
-                                </span>
-
-
-
-                              )}
-
-
-
-                            </div>
-
-
-
-
-
-
-
-                            <div className="flex items-center justify-between gap-3">
-
-
-
-                              <p className="truncate text-xs font-black text-zinc-950">
-
-
-
-                                {matchday.away_team_name}
-
-
-
-                              </p>
-
-
-
-
-
-
-
-                              {hasScore && (
-
-
-
-                                <span className="text-lg font-black text-zinc-950">
-
-
-
-                                  {matchday.away_score}
-
-
-
-                                </span>
-
-
-
-                              )}
-
-
-
-                            </div>
-
-
-
-                          </div>
-
-
-
-                        </div>
-
-
-
-
-
-
-
-                        <div className="flex items-center justify-between border-t border-zinc-100 bg-zinc-50/70 px-4 py-3">
-
-
-
-                          {matchday.points_status ===
-
-
-
-                          "ready" ? (
-
-
-
-                            <>
-
-
-
-                              <div>
-
-
-
-                                <p className="text-[8px] font-black uppercase tracking-wide text-zinc-400">
-
-
-
-                                  Tus puntos
-
-
-
-                                </p>
-
-
-
-
-
-
-
-                                <p className="text-xl font-black text-[#0f3d2e]">
-
-
-
-                                  {matchday.total_points}
-
-
-
-
-
-
-
-                                  <span className="ml-1 text-[9px] text-zinc-400">
-
-
-
-                                    pts
-
-
-
-                                  </span>
-
-
-
-                                </p>
-
-
-
-                              </div>
-
-
-
-
-
-
-
-                              <Link
-
-
-
-                                href={`/fantasy/leagues/${activeLeague.id}/matches/${matchday.match_id}`}
-
-
-
-                                className="rounded-xl bg-zinc-950 px-3 py-2 text-[10px] font-black text-white"
-
-
-
-                              >
-
-
-
-                                Ver puntos →
-
-
-
-                              </Link>
-
-
-
-                            </>
-
-
-
-                          ) : (
-
-
-
-                            <>
-
-
-
-                              <div>
-
-
-
-                                <p className="text-xs font-black text-zinc-700">
-
-
-
-                                  Puntos pendientes
-
-
-
-                                </p>
-
-
-
-
-
-
-
-                                <p className="text-[9px] text-zinc-400">
-
-
-
-                                  Esperando cierre
-
-
-
-                                </p>
-
-
-
-                              </div>
-
-
-
-
-
-
-
-                              <span className="rounded-full bg-zinc-200/70 px-3 py-1 text-[8px] font-black uppercase text-zinc-500">
-
-
-
-                                Pendiente
-
-
-
-                              </span>
-
-
-
-                            </>
-
-
-
-                          )}
-
-
-
-                        </div>
-
-
-
-                      </div>
-
-
-
-                    );
-
-
-
-                  },
-
-
-
-                )}
-
-
-
-              </div>
-
-
-
-            )}
-
-
-
-          </section>
-
-
-
-
-
-
+          <Suspense fallback={<section className="mt-4 rounded-xl bg-white p-4 text-sm text-zinc-500" role="status">Cargando clasificación y jornadas…</section>}>
+            <FantasyHomeHistory league={activeLeague} userId={user.id} memberCount={members.length} matches={matches} now={now} />
+          </Suspense>
 
           {/* INVITAR */}
 
@@ -4947,4 +4125,787 @@ function getInitials(
 
 
 
+}
+async function FantasyHomeHistory({ league, userId, memberCount, matches, now }: {
+  league: Awaited<ReturnType<typeof getUserFantasyLeagueDetails>>[number];
+  userId: string;
+  memberCount: number;
+  matches: Awaited<ReturnType<typeof getMatches>>;
+  now: number;
+}) {
+  const [standings, matchdays] = await Promise.all([
+    getFantasyLeagueStandings(league.id),
+    getUserFantasyMatchdays({ leagueId: league.id, userId }),
+  ]);
+  return <>
+          {/* RESUMEN */}
+
+
+
+          <section className="mt-4 grid grid-cols-3 gap-2">
+
+
+
+            <div className="rounded-xl bg-white px-2 py-3 text-center shadow-sm ring-1 ring-black/5">
+
+
+
+              <p className="text-xl font-black text-zinc-950">
+
+
+
+                {memberCount}
+
+
+
+              </p>
+
+
+
+
+
+
+
+              <p className="mt-0.5 text-[8px] font-black uppercase tracking-wide text-zinc-400">
+
+
+
+                Jugadores
+
+
+
+              </p>
+
+
+
+            </div>
+
+
+
+
+
+
+
+            <div className="rounded-xl bg-white px-2 py-3 text-center shadow-sm ring-1 ring-black/5">
+
+
+
+              <p className="text-xl font-black text-zinc-950">
+
+
+
+                {matchdays.length}
+
+
+
+              </p>
+
+
+
+
+
+
+
+              <p className="mt-0.5 text-[8px] font-black uppercase tracking-wide text-zinc-400">
+
+
+
+                Jornadas
+
+
+
+              </p>
+
+
+
+            </div>
+
+
+
+
+
+
+
+            <div className="rounded-xl bg-white px-2 py-3 text-center shadow-sm ring-1 ring-black/5">
+
+
+
+              <p className="text-xl font-black text-[#0f3d2e]">
+
+
+
+                {getMyPosition(
+
+
+
+                  standings,
+
+
+
+                  userId,
+
+
+
+                )}
+
+
+
+              </p>
+
+
+
+
+
+
+
+              <p className="mt-0.5 text-[8px] font-black uppercase tracking-wide text-zinc-400">
+
+
+
+                Posición
+
+
+
+              </p>
+
+
+
+            </div>
+
+
+
+          </section>
+
+
+
+
+
+
+
+          {/* ÚLTIMA JORNADA */}
+          <LatestMatchdaySummary
+            leagueId={league.id}
+            userId={userId}
+            matchdays={matchdays}
+            standings={standings}
+          />
+
+          {/* CLASIFICACIÓN POR JORNADA Y TOTAL */}
+          <FantasyStandingsSelector
+            key={league.id}
+            leagueId={league.id}
+            standings={standings}
+            currentUserId={userId}
+            serverNow={now}
+            fixtures={matches
+              .filter((match) =>
+                match.home_team_id === league.team_id ||
+                match.away_team_id === league.team_id
+              )
+              .map((match) => ({
+                id: match.id,
+                match_date: match.match_date,
+                matchday_number: match.matchday_number,
+                status: match.status,
+              }))}
+          />
+
+          {/* JORNADAS */}
+
+
+
+          <section className="mt-7">
+
+
+
+            <div className="flex items-end justify-between px-1">
+
+
+
+              <div>
+
+
+
+                <p className="text-[9px] font-black uppercase tracking-[0.18em] text-[#0f3d2e]">
+
+
+
+                  Partidos
+
+
+
+                </p>
+
+
+
+
+
+
+
+                <h2 className="mt-1 text-xl font-black text-zinc-950">
+
+
+
+                  Jornadas
+
+
+
+                </h2>
+
+
+
+              </div>
+
+
+
+
+
+
+
+              <span className="text-[10px] font-semibold text-zinc-400">
+
+
+
+                {matchdays.length}
+
+
+
+              </span>
+
+
+
+            </div>
+
+
+
+
+
+
+
+            {matchdays.length === 0 ? (
+
+
+
+              <div className="mt-3 rounded-[1.4rem] bg-white p-4 shadow-sm ring-1 ring-black/5">
+
+
+
+                <p className="font-black text-zinc-950">
+
+
+
+                  Todavía no tienes jornadas
+
+
+
+                </p>
+
+
+
+
+
+
+
+                <p className="mt-1 text-xs text-zinc-500">
+
+
+
+                  Cuando guardes un XI para un partido aparecerá aquí.
+
+
+
+                </p>
+
+
+
+              </div>
+
+
+
+            ) : (
+
+
+
+              <div className="mt-3 space-y-3">
+
+
+
+                {matchdays.map(
+
+
+
+                  (
+
+
+
+                    matchday,
+
+
+
+                  ) => {
+
+
+
+                    const hasScore =
+
+
+
+                      matchday.home_score !==
+
+
+
+                        null &&
+
+
+
+                      matchday.away_score !==
+
+
+
+                        null;
+
+
+
+
+
+
+
+                    const date =
+
+
+
+                      new Intl.DateTimeFormat(
+
+
+
+                        "es-ES",
+
+
+
+                        {
+
+
+
+                          dateStyle:
+
+
+
+                            "medium",
+
+
+
+
+
+
+
+                          timeStyle:
+
+
+
+                            "short",
+
+
+
+
+
+
+
+                          timeZone:
+
+
+
+                            "Europe/Madrid",
+
+
+
+                        },
+
+
+
+                      ).format(
+
+
+
+                        new Date(
+
+
+
+                          matchday.match_date,
+
+
+
+                        ),
+
+
+
+                      );
+
+
+
+
+
+
+
+                    return (
+
+
+
+                      <div
+
+
+
+                        key={
+
+
+
+                          matchday.match_id
+
+
+
+                        }
+
+
+
+                        className="overflow-hidden rounded-[1.4rem] bg-white shadow-sm ring-1 ring-black/5"
+
+
+
+                      >
+
+
+
+                        <div className="p-4">
+
+
+
+                          <p className="text-[8px] font-black uppercase tracking-[0.14em] text-zinc-400">
+
+
+
+                            {date}
+
+
+
+                          </p>
+
+
+
+
+
+
+
+                          <div className="mt-3 space-y-2">
+
+
+
+                            <div className="flex items-center justify-between gap-3">
+
+
+
+                              <p className="truncate text-xs font-black text-zinc-950">
+
+
+
+                                {matchday.home_team_name}
+
+
+
+                              </p>
+
+
+
+
+
+
+
+                              {hasScore && (
+
+
+
+                                <span className="text-lg font-black text-zinc-950">
+
+
+
+                                  {matchday.home_score}
+
+
+
+                                </span>
+
+
+
+                              )}
+
+
+
+                            </div>
+
+
+
+
+
+
+
+                            <div className="flex items-center justify-between gap-3">
+
+
+
+                              <p className="truncate text-xs font-black text-zinc-950">
+
+
+
+                                {matchday.away_team_name}
+
+
+
+                              </p>
+
+
+
+
+
+
+
+                              {hasScore && (
+
+
+
+                                <span className="text-lg font-black text-zinc-950">
+
+
+
+                                  {matchday.away_score}
+
+
+
+                                </span>
+
+
+
+                              )}
+
+
+
+                            </div>
+
+
+
+                          </div>
+
+
+
+                        </div>
+
+
+
+
+
+
+
+                        <div className="flex items-center justify-between border-t border-zinc-100 bg-zinc-50/70 px-4 py-3">
+
+
+
+                          {matchday.points_status ===
+
+
+
+                          "ready" ? (
+
+
+
+                            <>
+
+
+
+                              <div>
+
+
+
+                                <p className="text-[8px] font-black uppercase tracking-wide text-zinc-400">
+
+
+
+                                  Tus puntos
+
+
+
+                                </p>
+
+
+
+
+
+
+
+                                <p className="text-xl font-black text-[#0f3d2e]">
+
+
+
+                                  {matchday.total_points}
+
+
+
+
+
+
+
+                                  <span className="ml-1 text-[9px] text-zinc-400">
+
+
+
+                                    pts
+
+
+
+                                  </span>
+
+
+
+                                </p>
+
+
+
+                              </div>
+
+
+
+
+
+
+
+                              <Link
+
+
+
+                                href={`/fantasy/leagues/${league.id}/matches/${matchday.match_id}`}
+
+
+
+                                className="rounded-xl bg-zinc-950 px-3 py-2 text-[10px] font-black text-white"
+
+
+
+                              >
+
+
+
+                                Ver puntos →
+
+
+
+                              </Link>
+
+
+
+                            </>
+
+
+
+                          ) : (
+
+
+
+                            <>
+
+
+
+                              <div>
+
+
+
+                                <p className="text-xs font-black text-zinc-700">
+
+
+
+                                  Puntos pendientes
+
+
+
+                                </p>
+
+
+
+
+
+
+
+                                <p className="text-[9px] text-zinc-400">
+
+
+
+                                  Esperando cierre
+
+
+
+                                </p>
+
+
+
+                              </div>
+
+
+
+
+
+
+
+                              <span className="rounded-full bg-zinc-200/70 px-3 py-1 text-[8px] font-black uppercase text-zinc-500">
+
+
+
+                                Pendiente
+
+
+
+                              </span>
+
+
+
+                            </>
+
+
+
+                          )}
+
+
+
+                        </div>
+
+
+
+                      </div>
+
+
+
+                    );
+
+
+
+                  },
+
+
+
+                )}
+
+
+
+              </div>
+
+
+
+            )}
+
+
+
+          </section>
+
+
+
+
+
+
+
+
+</>;
 }

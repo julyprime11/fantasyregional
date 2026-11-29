@@ -47,19 +47,11 @@ export default async function FantasyLineupPage({
   } =
     await params;
 
-  const league =
-    await getFantasyLeagueById(
-      leagueId,
-    );
-
-  if (!league) {
-    notFound();
-  }
-
-  const members =
-    await getFantasyLeagueMembers(
-      leagueId,
-    );
+  const [league, members] = await Promise.all([
+    getFantasyLeagueById(leagueId),
+    getFantasyLeagueMembers(leagueId),
+  ]);
+  if (!league) notFound();
 
   const isMember =
     members.some(
@@ -177,44 +169,21 @@ export default async function FantasyLineupPage({
     now >=
     lineupLockTime;
 
-  const players =
-    await getPlayersByTeam(
-      league.team_id,
-    );
-
-  const activePlayers =
-    players.filter(
-      (player) =>
-        player.active,
-    );
-
-  const recentForm = await getLineupPlayerForm(
-    matches,
-    league.team_id,
-    activePlayers.map((player) => player.id),
-  );
-
-  const existingLineup =
-    await getFantasyLineup({
-      leagueId,
-
-      userId:
-        user.id,
-
-      matchId:
-        nextMatch.id,
-    });
+  const [players, existingLineup] = await Promise.all([
+    getPlayersByTeam(league.team_id),
+    getFantasyLineup({ leagueId, userId: user.id, matchId: nextMatch.id }),
+  ]);
+  const activePlayers = players.filter(player => player.active);
+  const [recentForm, lineupPlayers] = await Promise.all([
+    getLineupPlayerForm(matches, league.team_id, activePlayers.map(player => player.id)),
+    existingLineup ? getFantasyLineupPlayers(existingLineup.id) : Promise.resolve([]),
+  ]);
 
   let selectedPlayerIds: string[] = [];
   let initialCaptainPlayerId: string | null = null;
 
   if (existingLineup) {
     initialCaptainPlayerId = existingLineup.captain_player_id;
-    const lineupPlayers =
-      await getFantasyLineupPlayers(
-        existingLineup.id,
-      );
-
     selectedPlayerIds =
       lineupPlayers.map(
         (entry) =>
