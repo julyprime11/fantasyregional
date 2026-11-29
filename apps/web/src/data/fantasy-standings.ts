@@ -1,4 +1,5 @@
 import "server-only";
+import { mapLimited } from "@/lib/map-limited";
 
 import {
   getFantasyLeagueMembers,
@@ -51,8 +52,7 @@ export async function getFantasyLeagueStandings(
     await getFantasyLeagueMembers(leagueId);
 
   // Consultamos cada usuario una única vez.
-  const histories = await Promise.all(
-    members.map(async (member) => {
+  const histories = await mapLimited(members, 2, async (member) => {
       const matchdays =
         await getUserFantasyMatchdays({
           leagueId,
@@ -68,8 +68,7 @@ export async function getFantasyLeagueStandings(
             matchday.points_status === "ready",
         ),
       };
-    }),
-  );
+    });
 
   // La última jornada es la misma para todos los participantes.
   // No tomamos la última jornada individual de cada usuario.

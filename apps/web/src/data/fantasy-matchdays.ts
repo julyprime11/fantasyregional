@@ -1,4 +1,6 @@
 import "server-only";
+import { mapLimited } from "@/lib/map-limited";
+import { cache } from "react";
 
 import {
   createServerSupabaseClient,
@@ -68,7 +70,7 @@ export type FantasyMatchday = {
     number | null;
 };
 
-export async function getUserFantasyMatchdays(
+async function loadUserFantasyMatchdays(
   input: {
     leagueId: string;
     userId: string;
@@ -148,8 +150,7 @@ export async function getUserFantasyMatchdays(
     );
 
   const matchdays =
-    await Promise.all(
-      matches.map(
+    await mapLimited(matches, 3,
         async (
           match,
         ): Promise<FantasyMatchday> => {
@@ -345,7 +346,6 @@ export async function getUserFantasyMatchdays(
                 : null,
           };
         },
-      ),
     );
 
   /*
@@ -365,4 +365,9 @@ export async function getUserFantasyMatchdays(
   );
 
   return matchdays;
+}
+
+const cachedMatchdays = cache((leagueId: string, userId: string) => loadUserFantasyMatchdays({ leagueId, userId }));
+export function getUserFantasyMatchdays(input: { leagueId: string; userId: string }) {
+  return cachedMatchdays(input.leagueId, input.userId);
 }
