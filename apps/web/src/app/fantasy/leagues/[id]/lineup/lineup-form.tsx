@@ -1072,13 +1072,24 @@ export default function LineupForm({
 
 
 
+        for (const group of Object.values(result)) {
+          group.sort((a, b) => {
+            const af = recentForm[a.id];
+            const bf = recentForm[b.id];
+            if (af?.total == null && bf?.total != null) return 1;
+            if (bf?.total == null && af?.total != null) return -1;
+            return (bf?.total ?? 0) - (af?.total ?? 0)
+              || (bf?.average ?? -Infinity) - (af?.average ?? -Infinity)
+              || `${a.firstName} ${a.lastName ?? ""}`.localeCompare(`${b.firstName} ${b.lastName ?? ""}`, "es");
+          });
+        }
         return result;
 
       },
 
       [
 
-        players,
+        players, recentForm,
 
       ],
 
@@ -2672,6 +2683,7 @@ export default function LineupForm({
                         </div>
 
                       </Link>
+                <PlayerTotal form={recentForm[player.id]} />
 
 
 
@@ -3485,6 +3497,7 @@ function PlayerSection({
                 </div>
 
                 </Link>
+                <PlayerTotal form={recentForm[player.id]} />
 
 
 
@@ -3682,4 +3695,11 @@ function RecentPoints({ form }: { form?: PlayerRecentForm }) {
       ))}
     </div>
   );
+}
+
+function PlayerTotal({ form }: { form?: PlayerRecentForm }) {
+  return <div className="shrink-0 text-center" aria-label={form?.total == null ? "Sin puntos definitivos" : `${form.total} puntos totales`}>
+    <p className="text-base font-black tabular-nums">{form?.total ?? "—"}</p>
+    <p className="text-[8px] font-bold uppercase opacity-60">Pts total</p>
+  </div>;
 }
