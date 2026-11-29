@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 
 import {
@@ -86,21 +87,8 @@ export default async function FantasyPointsPage({
     );
   }
 
-  const [
-    matchdays,
-    standings,
-  ] =
-    await Promise.all([
-      getUserFantasyMatchdays({
-        leagueId,
-        userId:
-          user.id,
-      }),
-
-      getFantasyLeagueStandings(
-        leagueId,
-      ),
-    ]);
+  const matchdays = await getUserFantasyMatchdays({ leagueId, userId: user.id });
+  const standingsPromise = getFantasyLeagueStandings(leagueId);
 
   const readyMatchdays =
     matchdays.filter(
@@ -142,28 +130,6 @@ export default async function FantasyPointsPage({
           }]
         : [],
   ).reverse().slice(-10);
-
-  const currentStandingIndex =
-    standings.findIndex(
-      (entry) =>
-        entry.user_id ===
-        user.id,
-    );
-
-  const rankingPosition =
-    currentStandingIndex >=
-    0
-      ? currentStandingIndex +
-        1
-      : null;
-
-  const currentStanding =
-    standings.find(
-      (entry) =>
-        entry.user_id ===
-        user.id,
-    ) ??
-    null;
 
   return (
     <main className="app-screen mx-auto min-h-screen max-w-xl bg-[#f2f4f2]">
@@ -234,52 +200,13 @@ export default async function FantasyPointsPage({
             label="Media"
           />
 
-          <SummaryCard
-            value={
-              rankingPosition
-                ? `${rankingPosition}º`
-                : "—"
-            }
-            label="Posición"
-            highlight
-          />
+          <Suspense fallback={<SummaryCard value="…" label="Posición" highlight />}>
+            <RankingPosition standingsPromise={standingsPromise} userId={user.id} />
+          </Suspense>
         </section>
-
-        {/* CLASIFICACIÓN PERSONAL */}
-        {currentStanding && (
-          <section className="mt-3 rounded-[1.2rem] bg-[#e8f2ed] px-4 py-3">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <p className="text-[8px] font-black uppercase tracking-[0.16em] text-[#557368]">
-                  Liga
-                </p>
-
-                <p className="mt-0.5 text-sm font-black text-[#0b2f23]">
-                  {league.name}
-                </p>
-
-                <p className="mt-1 text-[10px] text-[#557368]">
-                  {
-                    currentStanding.played_matches
-                  }{" "}
-                  jornadas puntuadas
-                </p>
-              </div>
-
-              <div className="text-right">
-                <p className="text-2xl font-black text-[#0f3d2e]">
-                  {
-                    currentStanding.total_points
-                  }
-                </p>
-
-                <p className="text-[7px] font-black uppercase tracking-wide text-[#557368]">
-                  puntos
-                </p>
-              </div>
-            </div>
-          </section>
-        )}
+        <Suspense fallback={<p className="mt-3 text-xs text-zinc-500">Cargando clasificación…</p>}>
+          <PersonalStanding standingsPromise={standingsPromise} userId={user.id} leagueName={league.name} />
+        </Suspense>
 
         {/* EVOLUCIÓN FANTASY */}
         <FantasyPointsEvolution data={evolutionData} />
@@ -530,4 +457,48 @@ function SummaryCard({
       </p>
     </div>
   );
+}
+ type StandingsPromise = ReturnType<typeof getFantasyLeagueStandings>;
+async function RankingPosition({ standingsPromise, userId }: { standingsPromise: StandingsPromise; userId: string }) {
+  const standings = await standingsPromise;
+  const index = standings.findIndex(entry => entry.user_id === userId);
+  return <SummaryCard value={index >= 0 ? `${index + 1}º` : "—"} label="Posición" highlight />;
+}
+async function PersonalStanding({ standingsPromise, userId, leagueName }: { standingsPromise: StandingsPromise; userId: string; leagueName: string }) {
+  const standings = await standingsPromise;
+  const currentStanding = standings.find(entry => entry.user_id === userId);
+  return (currentStanding ? (
+          <section className="mt-3 rounded-[1.2rem] bg-[#e8f2ed] px-4 py-3">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-[8px] font-black uppercase tracking-[0.16em] text-[#557368]">
+                  Liga
+                </p>
+
+                <p className="mt-0.5 text-sm font-black text-[#0b2f23]">
+                  {leagueName}
+                </p>
+
+                <p className="mt-1 text-[10px] text-[#557368]">
+                  {
+                    currentStanding.played_matches
+                  }{" "}
+                  jornadas puntuadas
+                </p>
+              </div>
+
+              <div className="text-right">
+                <p className="text-2xl font-black text-[#0f3d2e]">
+                  {
+                    currentStanding.total_points
+                  }
+                </p>
+
+                <p className="text-[7px] font-black uppercase tracking-wide text-[#557368]">
+                  puntos
+                </p>
+              </div>
+            </div>
+          </section>
+        ) : null);
 }

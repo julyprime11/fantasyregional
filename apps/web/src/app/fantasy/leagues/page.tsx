@@ -5,40 +5,14 @@ import {
 } from "@/lib/auth";
 
 import {
-  getFantasyLeagueById,
-  getUserFantasyLeagues,
+  getUserFantasyLeagueDetails,
 } from "@/data/fantasy-leagues";
 
 export default async function FantasyLeaguesPage() {
   const user =
     await requireUser();
 
-  const memberships =
-    await getUserFantasyLeagues(
-      user.id,
-    );
-
-  const leagues = (
-    await Promise.all(
-      memberships.map(
-        (membership) =>
-          getFantasyLeagueById(
-            membership.league_id,
-          ),
-      ),
-    )
-  ).filter(
-    (
-      league,
-    ): league is NonNullable<
-      Awaited<
-        ReturnType<
-          typeof getFantasyLeagueById
-        >
-      >
-    > =>
-      league !== null,
-  );
+  const leagues = await getUserFantasyLeagueDetails(user.id);
 
   return (
     <main className="app-screen min-h-screen bg-[#f2f4f2] pb-28">
