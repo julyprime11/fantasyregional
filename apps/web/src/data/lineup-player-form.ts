@@ -1,10 +1,12 @@
 import "server-only";
+import { mapLimited } from "@/lib/map-limited";
 
 import { getMatchResults } from "./match-results";
 import type { MatchRow } from "./matches";
 
 export type PlayerRecentForm = {
   average: number | null;
+  total: number | null;
   points: (number | null)[];
 };
 
@@ -13,7 +15,7 @@ export async function getLineupPlayerForm(
   teamId: string,
   playerIds: string[],
 ): Promise<Record<string, PlayerRecentForm>> {
-  const lastFive = matches
+  const playedMatches = matches
     .filter(
       (match) =>
         match.status === "closed" &&
@@ -24,8 +26,7 @@ export async function getLineupPlayerForm(
       (a, b) =>
         new Date(a.match_date).getTime() -
         new Date(b.match_date).getTime(),
-    )
-    .slice(-5);
+    );
 
   const histories = new Map(
     playerIds.map((id) => [
@@ -36,9 +37,7 @@ export async function getLineupPlayerForm(
 
   // La puntuación es global para jugador/partido,
   // independientemente de la liga Fantasy.
-  const results = await Promise.all(
-    lastFive.map((match) => getMatchResults(match.id)),
-  );
+  const results = await mapLimited(playedMatches, 3, match => getMatchResults(match.id));
 
   for (const result of results) {
     const pointsByPlayer = new Map<string, number>();
@@ -58,14 +57,17 @@ export async function getLineupPlayerForm(
 
   return Object.fromEntries(
     [...histories].map(([playerId, points]) => {
-      const rated = points.filter(
+      const allRated = points.filter((value): value is number => value !== null);
+      const recentPoints = points.slice(-5);
+      const rated = recentPoints.filter(
         (value): value is number => value !== null,
       );
 
       return [
         playerId,
         {
-          points,
+          points: recentPoints,
+          total: allRated.length ? allRated.reduce((sum, value) => sum + value, 0) : null,
           average:
             rated.length > 0
               ? rated.reduce((sum, value) => sum + value, 0) /
