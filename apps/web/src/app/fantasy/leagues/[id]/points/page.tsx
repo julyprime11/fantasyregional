@@ -10,7 +10,7 @@ import {
 
 import {
   getFantasyLeagueById,
-  getFantasyLeagueMembers,
+  getFantasyLeagueMembersForRender,
 } from "@/data/fantasy-leagues";
 
 import {
@@ -47,7 +47,7 @@ export default async function FantasyPointsPage({
         leagueId,
       ),
 
-      getFantasyLeagueMembers(
+      getFantasyLeagueMembersForRender(
         leagueId,
       ),
     ]);

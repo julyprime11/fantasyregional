@@ -2,7 +2,7 @@ import "server-only";
 import { mapLimited } from "@/lib/map-limited";
 
 import {
-  getFantasyLeagueMembers,
+  getFantasyLeagueMembersForRender,
 } from "./fantasy-leagues";
 
 import {
@@ -49,7 +49,7 @@ export async function getFantasyLeagueStandings(
   leagueId: string,
 ): Promise<FantasyStandingEntry[]> {
   const members =
-    await getFantasyLeagueMembers(leagueId);
+    await getFantasyLeagueMembersForRender(leagueId);
 
   // Consultamos cada usuario una única vez.
   const histories = await mapLimited(members, 2, async (member) => {

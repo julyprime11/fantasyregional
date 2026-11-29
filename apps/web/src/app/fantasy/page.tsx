@@ -75,11 +75,8 @@ import {
 
 
 
-  getFantasyLeagueMembers,
+  getFantasyLeagueMembersForRender,
 
-
-
-  getUserFantasyLeagues,
   getUserFantasyLeagueDetails,
 
 
@@ -164,7 +161,7 @@ import {
 
 
 
-  getTeams,
+  getTeamsForRender,
 
 
 
@@ -387,22 +384,6 @@ export default async function FantasyPage({
 
 
    */
-
-
-
-  const memberships =
-
-
-
-    await getUserFantasyLeagues(
-
-
-
-      user.id,
-
-
-
-    );
 
 
 
@@ -872,7 +853,7 @@ export default async function FantasyPage({
 
 
 
-      getFantasyLeagueMembers(
+      getFantasyLeagueMembersForRender(
 
 
 
@@ -944,7 +925,7 @@ export default async function FantasyPage({
 
 
 
-      getTeams(),
+      getTeamsForRender(),
 
 
 

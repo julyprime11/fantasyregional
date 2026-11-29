@@ -546,3 +546,6 @@ export const getUserFantasyLeagueDetails = cache(async (userId: string): Promise
   const byId = new Map(data.map(league => [league.id, league]));
   return memberships.flatMap(member => { const league = byId.get(member.league_id); return league ? [league] : []; });
 });
+
+export const getFantasyLeagueMembersForRender = cache(getFantasyLeagueMembers);
+export const getFantasyLeagueByIdForRender = cache(getFantasyLeagueById);

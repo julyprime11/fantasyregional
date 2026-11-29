@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 
 import type { Database } from "@/lib/supabase/database.types";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
@@ -39,3 +40,4 @@ export async function createTeam(
     throw error;
   }
 }
+export const getTeamsForRender = cache(getTeams);
