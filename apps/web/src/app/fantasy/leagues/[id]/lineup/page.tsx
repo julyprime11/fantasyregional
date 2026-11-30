@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 
 import { requireUser } from "@/lib/auth";
@@ -174,10 +175,8 @@ export default async function FantasyLineupPage({
     getFantasyLineup({ leagueId, userId: user.id, matchId: nextMatch.id }),
   ]);
   const activePlayers = players.filter(player => player.active);
-  const [recentForm, lineupPlayers] = await Promise.all([
-    getLineupPlayerForm(matches, league.team_id, activePlayers.map(player => player.id)),
-    existingLineup ? getFantasyLineupPlayers(existingLineup.id) : Promise.resolve([]),
-  ]);
+  const recentFormPromise = getLineupPlayerForm(matches, league.team_id, activePlayers.map(player => player.id));
+  const lineupPlayers = existingLineup ? await getFantasyLineupPlayers(existingLineup.id) : [];
 
   let selectedPlayerIds: string[] = [];
   let initialCaptainPlayerId: string | null = null;
@@ -407,7 +406,8 @@ export default async function FantasyLineupPage({
           </div>
         </section>
 
-        <LineupForm
+        <Suspense fallback={<div role="status" className="mt-3 h-80 rounded-2xl bg-white p-4 text-sm text-zinc-500 motion-safe:animate-pulse">Cargando jugadores…</div>}>
+        <LineupWithForm
           leagueId={
             leagueId
           }
@@ -434,14 +434,19 @@ export default async function FantasyLineupPage({
                 player.image_url,
             }),
           )}
-          recentForm={recentForm}
+          recentFormPromise={recentFormPromise}
           initialSelectedIds={selectedPlayerIds}
           initialCaptainPlayerId={initialCaptainPlayerId}
           locked={
             locked
           }
         />
+        </Suspense>
       </div>
     </main>
   );
+}
+
+async function LineupWithForm({ recentFormPromise, ...props }: Omit<React.ComponentProps<typeof LineupForm>, "recentForm"> & { recentFormPromise: ReturnType<typeof getLineupPlayerForm> }) {
+  return <LineupForm {...props} recentForm={await recentFormPromise} />;
 }
