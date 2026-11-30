@@ -1,6 +1,7 @@
 "use client";
 
 import Link, { useLinkStatus } from "next/link";
+import { useEffect, useRef } from "react";
 
 function PendingIndicator() {
   const { pending } = useLinkStatus();
@@ -9,6 +10,7 @@ function PendingIndicator() {
 
 import {
   usePathname,
+  useRouter,
   useSearchParams,
 } from "next/navigation";
 
@@ -24,6 +26,8 @@ export default function FantasyBottomNav({
   defaultLeagueId,
   showVoting = false,
 }: Props) {
+  const router = useRouter();
+  const warmed = useRef(new Map<string, number>());
   const pathname =
     usePathname();
 
@@ -80,6 +84,25 @@ export default function FantasyBottomNav({
           activeLeagueId,
         )}/points`
       : "/fantasy/leagues";
+
+  // Warm only the lightweight league list and one likely next screen.
+  // Avoid parallel full prefetches of expensive historical standings.
+  useEffect(() => {
+    if (process.env.NODE_ENV !== "production" || !activeLeagueId) return;
+    const connection = (navigator as Navigator & {
+      connection?: { saveData?: boolean; effectiveType?: string };
+    }).connection;
+    if (connection?.saveData || /(^|-)2g$/.test(connection?.effectiveType ?? "")) return;
+    const target = pathname === "/fantasy" ? lineupHref : homeHref;
+    const timer = window.setTimeout(() => {
+      if (document.visibilityState !== "visible") return;
+      const now = Date.now();
+      if (now - (warmed.current.get(target) ?? 0) < 30_000) return;
+      warmed.current.set(target, now);
+      router.prefetch(target);
+    }, 1800);
+    return () => window.clearTimeout(timer);
+  }, [activeLeagueId, pathname, lineupHref, homeHref, router]);
 
   const items = [
     {
@@ -194,6 +217,13 @@ export default function FantasyBottomNav({
                 item.href
               }
               prefetch={item.label === "Ligas" ? true : null}
+              onPointerEnter={(event) => {
+                if (event.pointerType !== "mouse" || item.active || item.label === "Votar") return;
+                const now = Date.now();
+                if (now - (warmed.current.get(item.href) ?? 0) < 30_000) return;
+                warmed.current.set(item.href, now);
+                router.prefetch(item.href);
+              }}
               aria-current={item.active ? "page" : undefined}
               className={`relative flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 transition-colors focus-visible:outline-2 focus-visible:outline-[#0f3d2e] ${
                 item.active
