@@ -380,3 +380,88 @@ const getMatchdayContext = cache(async (leagueId: string) => {
 
   return { matches, teamNames };
 });
+
+
+// Read standings in batches under the same authenticated session and RLS.
+export async function getLeagueFantasyMatchdays(
+  leagueId: string,
+  userIds: readonly string[],
+): Promise<Map<string, FantasyMatchday[]>> {
+  const histories = new Map<string, FantasyMatchday[]>(userIds.map((id) => [id, []]));
+  if (!userIds.length) return histories;
+  const context = await getMatchdayContext(leagueId);
+  if (!context) return histories;
+  const { matches, teamNames } = context;
+  const supabase = await createServerSupabaseClient();
+  const members = new Set(userIds);
+
+  // Results are shared across participants, never calculated per league member.
+  const finalDays = (await mapLimited(matches, 3, async (match) => ({
+    match,
+    results: await getMatchResults(match.id),
+  }))).filter(({ results }) => results.status === "ready" && results.phase === "final");
+
+  for (const { match, results } of finalDays) {
+    if (results.status !== "ready") continue;
+    const pointsByPlayer = new Map(results.rows.map((row) => [row.entry.player_id, row.fantasy?.points ?? 0]));
+    const lineups = new Map<string, { id: string; captain_player_id: string | null }>();
+    const totals = new Map<string, number>();
+    const pageSize = 100;
+    // Keep requests bounded and explicitly paginate to avoid PostgREST row limits.
+    for (let offset = 0; ; offset += pageSize) {
+      const { data, error } = await supabase.from("fantasy_lineups")
+        .select("id, user_id, captain_player_id")
+        .eq("league_id", leagueId)
+        .eq("match_id", match.id)
+        .order("id")
+        .range(offset, offset + pageSize - 1);
+      if (error) throw error;
+      for (const lineup of data) {
+        if (members.has(lineup.user_id)) lineups.set(lineup.user_id, lineup);
+      }
+      if (data.length < pageSize) break;
+    }
+    const lineupById = new Map(Array.from(lineups.values(), (lineup) => [lineup.id, lineup]));
+    const ids = Array.from(lineupById.keys());
+    for (let start = 0; start < ids.length; start += 50) {
+      const batch = ids.slice(start, start + 50);
+      for (let offset = 0; ; offset += pageSize) {
+        const { data, error } = await supabase.from("fantasy_lineup_players")
+          .select("lineup_id, player_id")
+          .in("lineup_id", batch)
+          .order("id")
+          .range(offset, offset + pageSize - 1);
+        if (error) throw error;
+        for (const entry of data) {
+          const lineup = lineupById.get(entry.lineup_id);
+          if (!lineup) continue;
+          const points = (pointsByPlayer.get(entry.player_id) ?? 0) *
+            (lineup.captain_player_id === entry.player_id ? 2 : 1);
+          totals.set(lineup.id, (totals.get(lineup.id) ?? 0) + points);
+        }
+        if (data.length < pageSize) break;
+      }
+    }
+    for (const [userId, history] of histories) {
+      const lineup = lineups.get(userId);
+      history.push({
+        match_id: match.id,
+        match_date: match.match_date,
+        home_team_id: match.home_team_id,
+        home_team_name: teamNames.get(match.home_team_id) ?? "Equipo local",
+        away_team_id: match.away_team_id,
+        away_team_name: teamNames.get(match.away_team_id) ?? "Equipo visitante",
+        home_score: match.home_score,
+        away_score: match.away_score,
+        status: match.status,
+        points_status: "ready",
+        lineup_status: lineup ? "submitted" : "missing",
+        total_points: lineup ? totals.get(lineup.id) ?? 0 : 0,
+      });
+    }
+  }
+  for (const history of histories.values()) {
+    history.sort((a, b) => new Date(b.match_date).getTime() - new Date(a.match_date).getTime());
+  }
+  return histories;
+}

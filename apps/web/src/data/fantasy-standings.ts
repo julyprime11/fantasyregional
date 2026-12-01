@@ -1,12 +1,11 @@
 import "server-only";
-import { mapLimited } from "@/lib/map-limited";
 
 import {
   getFantasyLeagueMembersForRender,
 } from "./fantasy-leagues";
 
 import {
-  getUserFantasyMatchdays,
+  getLeagueFantasyMatchdays,
   type FantasyMatchday,
 } from "./fantasy-matchdays";
 
@@ -51,13 +50,12 @@ export async function getFantasyLeagueStandings(
   const members =
     await getFantasyLeagueMembersForRender(leagueId);
 
-  // Consultamos cada usuario una única vez.
-  const histories = await mapLimited(members, 2, async (member) => {
-      const matchdays =
-        await getUserFantasyMatchdays({
-          leagueId,
-          userId: member.user_id,
-        });
+  const historiesByUser = await getLeagueFantasyMatchdays(leagueId, members.map((member) => member.user_id));
+  const histories = members.map((member) => ({
+    user_id: member.user_id,
+    display_name: member.profile?.display_name ?? "Usuario",
+    ready: (historiesByUser.get(member.user_id) ?? []).filter((matchday) => matchday.points_status === "ready"),
+  }));
 
       return {
         user_id: member.user_id,
