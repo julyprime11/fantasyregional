@@ -32,3 +32,6 @@ jobs:
       - name: Fantasy economy tests
         if: success() || failure()
         run: npm run test:fantasy-economy --workspace=@regional-fantasy/shared
+      - name: Fantasy server standings regression tests
+        if: success() || failure()
+        run: npm run test:fantasy-standings --workspace=web
