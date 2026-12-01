@@ -1,0 +1,37 @@
+name: Fantasy refactor validation
+on:
+  push:
+    branches:
+      - refactor/remove-unused-code
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Knip audit
+        continue-on-error: true
+        run: npx --yes knip --reporter json
+      - run: npm run typecheck
+        if: success() || failure()
+      - name: Fantasy lineup tests
+        if: success() || failure()
+        run: npm run test:fantasy
+      - name: Fantasy scoring tests
+        if: success() || failure()
+        run: npm run test:fantasy-points
+      - name: Fantasy standings tests
+        if: success() || failure()
+        run: npm run test:fantasy-standings --workspace=@regional-fantasy/shared
+      - name: Fantasy economy tests
+        if: success() || failure()
+        run: npm run test:fantasy-economy --workspace=@regional-fantasy/shared
+      - name: Fantasy server standings regression tests
+        if: success() || failure()
+        run: npm run test:fantasy-standings --workspace=web

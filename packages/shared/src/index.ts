@@ -15,3 +15,4 @@ export * from "./fantasy-live-points";
 export * from "./fantasy-extra-stats";
 export * from "./fantasy-economy";
 export * from "./fantasy-standings-view";
+export { getFantasyLineupPlayerPoints, accumulateFantasyLineupPoints } from "./fantasy-lineup-points";
