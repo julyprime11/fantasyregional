@@ -24,7 +24,6 @@ import {
   updateMatchPlayerQuickStat,
   updateMatchPlayerExtraStat,
   updateMatchRedCardReason,
-  updateTeamCleanSheet,
   type QuickStatField,
 } from "@/data/match-players";
 
@@ -487,80 +486,6 @@ export async function updateExtraPlayerStatAction(
       message: error instanceof InputError ? error.message :
         error instanceof Error ? error.message :
         "No se pudo actualizar la estadística.",
-    };
-  }
-}
-
-/*
- * PORTERÍA A CERO
- */
-export async function updateTeamCleanSheetAction(
-  matchId: string,
-  teamId: string,
-  cleanSheet: boolean,
-): Promise<LiveMatchActionState> {
-  const forbidden =
-    await requireAdmin();
-
-  if (forbidden) {
-    return forbidden;
-  }
-
-  try {
-    const parsedMatchId =
-      parseMatchId(
-        matchId,
-      );
-
-    if (
-      !teamId.trim()
-    ) {
-      throw new InputError(
-        "El equipo no es válido.",
-      );
-    }
-
-    await updateTeamCleanSheet(
-      parsedMatchId,
-      teamId,
-      cleanSheet,
-    );
-
-    revalidatePath(
-      `/match-admin/${parsedMatchId}/stats`,
-    );
-
-    revalidatePath(
-      `/match-admin/${parsedMatchId}/results`,
-    );
-
-    return {
-      status:
-        "success",
-
-      message:
-        cleanSheet
-          ? "Portería a cero activada para todo el equipo."
-          : "Portería a cero desactivada para todo el equipo.",
-    };
-  } catch (error) {
-    console.error(
-      "updateTeamCleanSheetAction:",
-      error,
-    );
-
-    return {
-      status:
-        "error",
-
-      message:
-        error instanceof
-        InputError
-          ? error.message
-          : error instanceof
-              Error
-            ? error.message
-            : "No se pudo actualizar la portería a cero.",
     };
   }
 }

@@ -13,7 +13,7 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 export type FantasyLineupRow =
   Database["public"]["Tables"]["fantasy_lineups"]["Row"];
 
-export type FantasyLineupPlayerRow =
+type FantasyLineupPlayerRow =
   Database["public"]["Tables"]["fantasy_lineup_players"]["Row"];
 
 export type FantasyLineupPlayerDetails =
@@ -214,7 +214,7 @@ async function assertFantasyContext(
   };
 }
 
-export async function getOrCreateFantasyLineup(
+async function getOrCreateFantasyLineup(
   input: LineupIdentity,
 ): Promise<FantasyLineupRow> {
   await assertFantasyContext(input);
@@ -500,33 +500,4 @@ export async function saveFantasyLineup(
   }
 
   return updatedLineup;
-}
-
-export async function lockFantasyLineup(
-  lineupId: string,
-): Promise<void> {
-  const supabase =
-    await createServerSupabaseClient();
-
-  const { error } =
-    await supabase
-      .from("fantasy_lineups")
-      .update({
-        locked_at:
-          new Date().toISOString(),
-        updated_at:
-          new Date().toISOString(),
-      })
-      .eq(
-        "id",
-        lineupId,
-      )
-      .is(
-        "locked_at",
-        null,
-      );
-
-  if (error) {
-    throw error;
-  }
 }

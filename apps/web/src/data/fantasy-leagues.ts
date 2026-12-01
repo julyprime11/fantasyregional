@@ -14,7 +14,7 @@ export type FantasyLeagueRow =
 export type FantasyLeagueMemberRow =
   Database["public"]["Tables"]["fantasy_league_members"]["Row"];
 
-export type ProfileRow =
+type ProfileRow =
   Database["public"]["Tables"]["profiles"]["Row"];
 
 export type FantasyLeagueDetails =
@@ -74,33 +74,6 @@ function getDatabaseErrorCode(
   return "";
 }
 
-export async function getFantasyLeagues(): Promise<
-  FantasyLeagueDetails[]
-> {
-  const supabase =
-    await createServerSupabaseClient();
-
-  const { data, error } =
-    await supabase
-      .from("fantasy_leagues")
-      .select(`
-        *,
-        team:teams (
-          id,
-          name
-        )
-      `)
-      .order("created_at", {
-        ascending: false,
-      });
-
-  if (error) {
-    throw error;
-  }
-
-  return data;
-}
-
 export async function getFantasyLeagueById(
   leagueId: string,
 ): Promise<FantasyLeagueDetails | null> {
@@ -118,35 +91,6 @@ export async function getFantasyLeagueById(
         )
       `)
       .eq("id", leagueId)
-      .maybeSingle();
-
-  if (error) {
-    throw error;
-  }
-
-  return data;
-}
-
-export async function getFantasyLeagueByCode(
-  code: string,
-): Promise<FantasyLeagueDetails | null> {
-  const normalizedCode =
-    code.trim().toUpperCase();
-
-  const supabase =
-    await createServerSupabaseClient();
-
-  const { data, error } =
-    await supabase
-      .from("fantasy_leagues")
-      .select(`
-        *,
-        team:teams (
-          id,
-          name
-        )
-      `)
-      .eq("code", normalizedCode)
       .maybeSingle();
 
   if (error) {
