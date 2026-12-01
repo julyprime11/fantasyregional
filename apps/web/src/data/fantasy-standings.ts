@@ -57,16 +57,6 @@ export async function getFantasyLeagueStandings(
     ready: (historiesByUser.get(member.user_id) ?? []).filter((matchday) => matchday.points_status === "ready"),
   }));
 
-      return {
-        user_id: member.user_id,
-        display_name:
-          member.profile?.display_name ?? "Usuario",
-        ready: matchdays.filter(
-          (matchday) =>
-            matchday.points_status === "ready",
-        ),
-      };
-    });
 
   // La última jornada es la misma para todos los participantes.
   // No tomamos la última jornada individual de cada usuario.
