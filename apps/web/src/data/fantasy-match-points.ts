@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { FantasyPlayerPointsResult } from "@regional-fantasy/shared";
+import { getFantasyLineupPlayerPoints, type FantasyPlayerPointsResult } from "@regional-fantasy/shared";
 
 import {
   getFantasyLineup,
@@ -214,8 +214,11 @@ export async function getFantasyMatchPoints(
             null,
 
           points:
-            (playerPoints?.points ?? 0) *
-            (lineup.captain_player_id === entry.player_id ? 2 : 1),
+            getFantasyLineupPlayerPoints(
+              playerPoints?.points ?? 0,
+              entry.player_id,
+              lineup.captain_player_id,
+            ),
           base_points: playerPoints?.points ?? 0,
           captain_bonus: lineup.captain_player_id === entry.player_id
             ? (playerPoints?.points ?? 0)

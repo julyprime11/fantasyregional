@@ -1,4 +1,5 @@
 import "server-only";
+import { accumulateFantasyLineupPoints } from "@regional-fantasy/shared";
 import { mapLimited } from "@/lib/map-limited";
 import { cache } from "react";
 
@@ -432,13 +433,7 @@ export async function getLeagueFantasyMatchdays(
           .order("id")
           .range(offset, offset + pageSize - 1);
         if (error) throw error;
-        for (const entry of data) {
-          const lineup = lineupById.get(entry.lineup_id);
-          if (!lineup) continue;
-          const points = (pointsByPlayer.get(entry.player_id) ?? 0) *
-            (lineup.captain_player_id === entry.player_id ? 2 : 1);
-          totals.set(lineup.id, (totals.get(lineup.id) ?? 0) + points);
-        }
+        accumulateFantasyLineupPoints(totals, lineupById, pointsByPlayer, data);
         if (data.length < pageSize) break;
       }
     }
